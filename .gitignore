@@ -1,0 +1,54 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+secrets/
+credentials*.json
+*client_secret*.json
+*service-account*.json
+*.local
+
+# Generated files and dependencies
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+.cache/
+*.log
+*.log.*
+*.pid
+*.tsbuildinfo
+.nyc_output/
+playwright-report/
+blob-report/
+test-results/
+playwright/.auth/
+.auth/
+browser-data/
+storageState*.json
+
+# Local data
+.data/
+data/
+mongo-data/
+mongodb-data/
+redis-data/
+*.rdb
+*.aof
+*.wt
+*.bson
+
+# Local workspace and private notes
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.codex/
+.agents/
+/ConflictFree_32_Day_Master_Prompt.md
