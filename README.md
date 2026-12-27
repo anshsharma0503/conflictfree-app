@@ -1,6 +1,6 @@
 # ConflictFree Scheduler
 
-A meeting scheduler for finding a time when people and rooms are available. The current home page checks the API and MongoDB, shows connection problems and lets you retry. The schedule alongside it is an illustration.
+A meeting scheduler for finding a time when people and rooms are available. You can check service health and register with your name, email and password. Signup saves the browser time zone and starts a seven-day session. The schedule alongside the form is an illustration.
 
 ## Run locally
 
@@ -13,7 +13,9 @@ npm run db
 
 When you see `MongoDB ready`, keep that terminal open. In a second terminal at the same root, run `npm run dev`.
 
-Open [localhost:5173](http://localhost:5173). Look for **Running** and **Connected**. Use Ctrl+C in the app terminal, then the database terminal, to stop.
+Open [localhost:5173](http://localhost:5173). Look for **Running** and **Connected**, then select **Create account**. The confirmation shows your saved profile. Login and session restoration on refresh are still pending.
+
+Use Ctrl+C in the app terminal, then the database terminal, to stop.
 
 | Root command | What it checks |
 | --- | --- |

@@ -63,7 +63,7 @@ export default function HealthCheck() {
         </dl>
         {report?.warning && <p className="warning">{report.warning}</p>}
       </div>
-      <button type="button" disabled={checking} onClick={() => setReport(null)}>
+      <button className="button" type="button" disabled={checking} onClick={() => setReport(null)}>
         <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M20.5 10A8.5 8.5 0 0 0 6 6L3.5 9m0-6v6h6M3.5 14A8.5 8.5 0 0 0 18 18l2.5-3m0 6v-6h-6" />
         </svg>

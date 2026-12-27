@@ -38,12 +38,15 @@ main {
   padding: clamp(26px, 3.3vw, 56px);
 }
 
-.brand, .service, dt, dd, button, .example-header, .example-header span {
+.brand, .service, dt, dd, .button, .timezone, .example-header, .example-header span {
   display: flex;
   align-items: center;
 }
 
 .brand {
+  align-self: flex-start;
+  color: var(--ink);
+  text-decoration: none;
   gap: 9px;
   font-size: 21px;
   letter-spacing: -0.05em;
@@ -65,7 +68,7 @@ h1, h2 {
 
 h1 { font-size: clamp(30px, 3.4vw, 40px); }
 
-.intro > p, .caption p {
+.intro > p, .caption p, .confirmation p {
   margin-top: 14px;
   font-size: 16px;
   line-height: 1.55;
@@ -110,7 +113,7 @@ dd[data-state='Unavailable'], dd[data-state='Disconnected'], .warning { color: v
   margin-top: 16px;
 }
 
-button {
+.button {
   justify-content: center;
   gap: 9px;
   border: 0;
@@ -121,13 +124,22 @@ button {
   border-radius: 10px;
   background: var(--ink);
   color: white;
+  text-decoration: none;
   cursor: pointer;
   font: 540 15px var(--sans);
 }
 
-button:disabled { cursor: wait; opacity: 0.72; }
-button:enabled:hover { background: #33353b; }
-button:focus-visible { outline: 3px solid var(--green); outline-offset: 4px; }
+.button:disabled { cursor: wait; opacity: 0.72; }
+.button:not(:disabled):hover { background: #33353b; }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 4px; }
+a { color: var(--green); }
+.health .button {
+  min-height: 44px;
+  background: transparent;
+  border: 1px solid #cecec7;
+  color: var(--ink);
+}
+.health .button:enabled:hover { background: #eae9e3; }
 .checked {
   text-align: center;
   min-height: 20px;
@@ -136,6 +148,44 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 4px; }
   font-size: 13px;
 }
 time { font-family: var(--mono); }
+
+.signup { margin-top: 26px; }
+.signup label {
+  display: block;
+  margin-top: 18px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.signup input {
+  display: block;
+  margin-top: 7px;
+  width: 100%;
+  padding: 13px 14px;
+  background: #fffefa;
+  border: 1px solid #cecec7;
+  border-radius: 9px;
+  color: var(--ink);
+  font: 16px var(--sans);
+}
+#password-hint {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.timezone {
+  margin: 22px 0;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.timezone strong {
+  margin-left: auto;
+  color: var(--ink);
+  font: 500 13px var(--mono);
+  overflow-wrap: anywhere;
+}
+.confirmation { overflow-wrap: anywhere; }
+.confirmation h1 { color: var(--green); }
 
 /* The example is a static illustration. Each row represents half an hour. */
 .example {

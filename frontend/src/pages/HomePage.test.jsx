@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import HomePage from './HomePage.jsx';
 
 function healthResponse(database) {
@@ -20,7 +21,7 @@ test('a database outage leaves the API running and a fresh check clears the warn
     .mockResolvedValueOnce(healthResponse('disconnected'))
     .mockResolvedValueOnce(healthResponse('connected'));
   vi.stubGlobal('fetch', fetch);
-  render(<HomePage />);
+  render(<HomePage />, { wrapper: MemoryRouter });
 
   expect(screen.getByRole('button').disabled).toBe(true);
   await screen.findByText('Disconnected');
@@ -40,7 +41,7 @@ test('network failure leaves database status unknown and retry recovers', async 
   vi.stubGlobal('fetch', vi.fn()
     .mockRejectedValueOnce(new TypeError('network failed'))
     .mockResolvedValueOnce(healthResponse('connected')));
-  render(<HomePage />);
+  render(<HomePage />, { wrapper: MemoryRouter });
 
   await screen.findByText('Unavailable');
   expect(screen.getByRole('status').textContent).toContain('Unknown');
@@ -51,7 +52,7 @@ test('network failure leaves database status unknown and retry recovers', async 
 
 test('a proxy error cannot be mistaken for a healthy service or expose its body', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('internal details', { status: 502 })));
-  render(<HomePage />);
+  render(<HomePage />, { wrapper: MemoryRouter });
 
   await screen.findByText('Unavailable');
   expect(screen.queryByText(/internal details/)).toBeNull();
