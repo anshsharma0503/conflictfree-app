@@ -1,9 +1,10 @@
 import mongoose from 'mongoose';
 import app from './app.js';
-import { apiPort, databaseUri } from './config.js';
+import { apiPort, databaseUri, sessionKey } from './config.js';
 
 const port = apiPort(process.env.PORT);
 const uri = databaseUri('dev');
+sessionKey();
 let retry;
 let stopping = false;
 

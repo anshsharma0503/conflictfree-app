@@ -4,7 +4,7 @@ A meeting scheduler for finding a time when people and rooms are available. The 
 
 ## Run locally
 
-Use PowerShell in the project root. Install Node.js and MongoDB as described in [Setup](SETUP.md). No credentials or environment files are needed for local use.
+Use PowerShell in the project root. Install Node.js and MongoDB and generate a [local session key](SETUP.md#session-key) once per checkout.
 
 ```powershell
 npm ci
@@ -18,7 +18,7 @@ Open [localhost:5173](http://localhost:5173). Look for **Running** and **Connect
 | Root command | What it checks |
 | --- | --- |
 | `npm test` | API, configuration and React behavior without a database |
-| `npm run test:db` | Live health, transaction commit and rollback with MongoDB running |
+| `npm run test:db` | Registration, session cookies and transactions on the test database |
 | `npm run build` | Production frontend build in `frontend/dist` |
 
 [Architecture](ARCHITECTURE.md) · [Progress](PROGRESS.md)

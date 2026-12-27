@@ -3,6 +3,13 @@ import mongoose from 'mongoose';
 export const localPort = 27142;
 export const localSet = 'cfAppLocal';
 
+export function sessionKey(value = process.env.CF_SESSION_SECRET) {
+  if (!/^[a-f0-9]{64}$/i.test(value)) {
+    throw new Error('Set CF_SESSION_SECRET in backend/.env to 32 random bytes in hex. See SETUP.md.');
+  }
+  return Buffer.from(value, 'hex');
+}
+
 export function apiPort(value = '5000') {
   const port = Number(value);
   if (!/^\d+$/.test(value) || port < 1 || port > 65535) {
