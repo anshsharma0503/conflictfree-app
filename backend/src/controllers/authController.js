@@ -1,8 +1,13 @@
 import bcrypt from 'bcryptjs';
-import mongoose from 'mongoose';
 import isEmail from 'validator/lib/isEmail.js';
 import User from '../models/User.js';
-import { startSession } from '../services/session.js';
+import { endSession, startSession } from '../services/session.js';
+
+const passwordCost = 12;
+
+function profile({ id, name, email, timezone, emailVerified }) {
+  return { id, name, email, timezone, emailVerified };
+}
 
 function registrationTimezone(value) {
   // Intl also accepts numeric offsets. Registration needs a named zone.
@@ -15,10 +20,7 @@ function registrationTimezone(value) {
   }
 }
 
-function validationError({ name, email, password }) {
-  if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
-    return 'Enter a name between 1 and 100 characters.';
-  }
+function credentialsError(email, password) {
   if (typeof email !== 'string' || !isEmail(email.trim())) {
     return 'Enter a valid email address.';
   }
@@ -31,38 +33,57 @@ function validationError({ name, email, password }) {
 }
 
 export async function register(req, res) {
-  res.set('Cache-Control', 'no-store');
-  const message = validationError(req.body ?? {});
-  if (message) return res.status(400).json({ success: false, error: { message } });
-  if (User.db.readyState !== mongoose.STATES.connected) {
-    return res.status(503).json({ success: false, error: { message: 'Database unavailable. Try again.' } });
+  const { name, email, password, timezone } = req.body ?? {};
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
+    return res.status(400).json({
+      success: false, error: { message: 'Enter a name between 1 and 100 characters.' },
+    });
   }
+  const message = credentialsError(email, password);
+  if (message) return res.status(400).json({ success: false, error: { message } });
 
-  const { name, email, password, timezone } = req.body;
   try {
     // Wait for the unique email index even on a brand-new database.
     await User.init();
     const user = await User.create({
       name, email,
-      passwordHash: await bcrypt.hash(password, 12),
+      passwordHash: await bcrypt.hash(password, passwordCost),
       timezone: registrationTimezone(timezone),
     });
 
     startSession(res, user);
-    res.status(201).json({
-      success: true,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        timezone: user.timezone,
-        emailVerified: user.emailVerified,
-      },
-    });
+    res.status(201).json({ success: true, user: profile(user) });
   } catch (error) {
     if (error.code !== 11000) throw error;
     res.status(409).json({
       success: false, error: { message: 'An account with this email already exists.' },
     });
   }
+}
+
+export async function login(req, res) {
+  const { email, password } = req.body ?? {};
+  const message = credentialsError(email, password);
+  if (message) return res.status(400).json({ success: false, error: { message } });
+
+  const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+passwordHash');
+  // Keep the cost of a failed attempt similar even for an unknown address.
+  if (!user?.passwordHash) await bcrypt.hash(password, passwordCost);
+  if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
+    return res.status(401).json({
+      success: false, error: { message: 'Incorrect email or password.' },
+    });
+  }
+
+  startSession(res, user);
+  res.json({ success: true, user: profile(user) });
+}
+
+export function getCurrentUser(req, res) {
+  res.json({ success: true, user: profile(req.user) });
+}
+
+export function logout(req, res) {
+  endSession(res);
+  res.json({ success: true });
 }

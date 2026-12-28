@@ -3,6 +3,16 @@ import mongoose from 'mongoose';
 export const localPort = 27142;
 export const localSet = 'cfAppLocal';
 
+export function webOrigins(value = process.env.CF_WEB_ORIGINS ?? 'http://localhost:5173') {
+  const origins = value.split(',').map(origin => origin.trim());
+  for (const origin of origins) {
+    if (!/^https?:\/\//.test(origin) || !URL.canParse(origin) || new URL(origin).origin !== origin) {
+      throw new Error('CF_WEB_ORIGINS must contain exact HTTP(S) origins separated by commas.');
+    }
+  }
+  return origins;
+}
+
 export function sessionKey(value = process.env.CF_SESSION_SECRET) {
   if (!/^[a-f0-9]{64}$/i.test(value)) {
     throw new Error('Set CF_SESSION_SECRET in backend/.env to 32 random bytes in hex. See SETUP.md.');

@@ -1,10 +1,12 @@
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
+import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
-import { register } from './controllers/authController.js';
+import { credentialedCors, protectWrites } from './middleware/browserOrigin.js';
+import authRoutes from './routes/authRoutes.js';
 
 const app = express();
 app.disable('x-powered-by');
+app.use('/api', protectWrites, credentialedCors, cookieParser());
 
 async function databaseStatus() {
   const { connection, STATES } = mongoose;
@@ -31,15 +33,7 @@ app.get('/api/health', async (req, res) => {
   });
 });
 
-const registrationLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  message: { success: false, error: { message: 'Too many attempts. Try again later.' } },
-});
-
-app.post('/api/auth/register', registrationLimit, express.json({ limit: '8kb' }), register);
+app.use('/api/auth', authRoutes);
 
 app.use('/api', (req, res) => {
   res.status(404).json({ success: false, error: { message: 'API route not found.' } });
