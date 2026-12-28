@@ -1,0 +1,92 @@
+.dashboard {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 100svh;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+  padding: 30px 20px;
+  background: #fffefa;
+  border-right: 1px solid #deded6;
+}
+.sidebar .brand { padding-inline: 8px; }
+.sidebar nav a, .logout, .zone-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sidebar nav a, .logout {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  text-decoration: none;
+  font: 530 15px var(--sans);
+  color: var(--ink);
+}
+.sidebar nav a.active { background: #eeede7; }
+.logout {
+  margin-top: auto;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+.logout:hover { background: var(--paper); }
+.logout:disabled { opacity: 0.7; cursor: wait; }
+
+.overview {
+  width: min(100%, 850px);
+  margin: 30px auto;
+  overflow-wrap: anywhere;
+}
+.signup-success { color: var(--green); margin-bottom: 8px; }
+.local-time {
+  margin: 32px 0;
+  padding: clamp(24px, 3.2vw, 40px);
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.local-time p { color: #d5d6dc; }
+.local-time time {
+  display: block;
+  font-size: clamp(38px, 5vw, 68px);
+  font-weight: 480;
+  letter-spacing: -0.06em;
+  margin: 8px 0 18px;
+}
+.zone-label { font: 14px var(--mono); }
+.zone-label svg { color: #70d6b3; }
+
+.profile h2 { font-size: 22px; margin-bottom: 18px; }
+.profile dl { padding-inline: 24px; }
+.profile dl div {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  gap: 10px;
+  padding-block: 18px;
+}
+.profile dl div + div { border-top: 1px solid #e8e7e0; }
+.profile dt { color: var(--muted); font-size: 14px; }
+.profile dd { font-size: 16px; font-weight: 500; color: var(--ink); }
+
+@media (max-width: 760px) {
+  .dashboard { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .sidebar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 0;
+    border-bottom: 1px solid #deded6;
+  }
+  .sidebar .brand { align-self: center; }
+  .sidebar nav { grid-column: 1 / -1; }
+  .logout { grid-area: 1 / 2; padding: 6px; }
+  .overview { margin-block: 10px 36px; }
+  .local-time { margin: 24px 0; }
+  .profile dl div { grid-template-columns: 1fr; gap: 6px; }
+}

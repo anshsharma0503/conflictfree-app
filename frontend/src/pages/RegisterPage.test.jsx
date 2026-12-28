@@ -21,6 +21,7 @@ test('keeps a failed signup editable, retries with the browser timezone and show
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const user = { id: '42', name: 'Riya Sharma', email: 'riya2@example.com', timezone };
   const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json({ success: false }, { status: 401 }))
     .mockResolvedValueOnce(Response.json({
       success: false, error: { message: 'An account with this email already exists.' },
     }, { status: 409 }))
@@ -38,9 +39,9 @@ test('keeps a failed signup editable, retries with the browser timezone and show
   fireEvent.click(submit);
 
   await screen.findByText('Account created');
-  expect(screen.getByRole('status').textContent).toContain(user.email);
+  expect(screen.getByText(user.email)).toBeTruthy();
   expect(screen.queryByLabelText('Password')).toBeNull();
-  const [url, options] = fetch.mock.calls[1];
+  const [url, options] = fetch.mock.calls[2];
   expect(url).toBe('/api/auth/register');
   expect(options.method).toBe('POST');
   expect(options.credentials).toBe('include');
@@ -52,13 +53,15 @@ test('keeps a failed signup editable, retries with the browser timezone and show
 
 test('missing browser timezone falls back to UTC and a network error allows retry', async () => {
   vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({});
-  const fetch = vi.fn().mockRejectedValue(new TypeError('offline'));
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json({ success: false }, { status: 401 }))
+    .mockRejectedValue(new TypeError('offline'));
   vi.stubGlobal('fetch', fetch);
   openSignup();
   expect(screen.getByText('UTC')).toBeTruthy();
   fireEvent.click(screen.getByRole('button'));
   await screen.findByRole('alert');
-  expect(JSON.parse(fetch.mock.calls[0][1].body).timezone).toBe('UTC');
+  expect(JSON.parse(fetch.mock.calls[1][1].body).timezone).toBe('UTC');
   expect(screen.getByLabelText('Email').value).toBe('riya@example.com');
   expect(screen.getByRole('button').disabled).toBe(false);
 });

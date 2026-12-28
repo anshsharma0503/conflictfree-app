@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import HomePage from './HomePage.jsx';
 
+vi.mock('../context/AuthContext.jsx', () => ({ useAuth: () => ({ user: null }) }));
+
 function healthResponse(database) {
   return Response.json({
     success: true,

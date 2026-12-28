@@ -68,7 +68,7 @@ h1, h2 {
 
 h1 { font-size: clamp(30px, 3.4vw, 40px); }
 
-.intro > p, .caption p, .confirmation p {
+.intro > p, .caption p {
   margin-top: 14px;
   font-size: 16px;
   line-height: 1.55;
@@ -102,7 +102,7 @@ dd {
   color: var(--muted);
 }
 
-dd::before { content: ''; border: 4px solid; border-radius: 50%; }
+.service dd::before { content: ''; border: 4px solid; border-radius: 50%; }
 
 dd[data-state='Connected'], dd[data-state='Running'] { color: var(--green); }
 dd[data-state='Unavailable'], dd[data-state='Disconnected'], .warning { color: var(--orange); }
@@ -149,14 +149,14 @@ a { color: var(--green); }
 }
 time { font-family: var(--mono); }
 
-.signup { margin-top: 26px; }
-.signup label {
+.account-form { margin-top: 26px; }
+.account-form label {
   display: block;
   margin-top: 18px;
   font-size: 15px;
   font-weight: 550;
 }
-.signup input {
+.account-form input {
   display: block;
   margin-top: 7px;
   width: 100%;
@@ -184,8 +184,28 @@ time { font-family: var(--mono); }
   font: 500 13px var(--mono);
   overflow-wrap: anywhere;
 }
-.confirmation { overflow-wrap: anywhere; }
-.confirmation h1 { color: var(--green); }
+.intro .account-switch { text-align: center; font-size: 14px; }
+.account-switch a { font-weight: 600; text-underline-offset: 3px; }
+.session-check {
+  max-width: 500px;
+  min-height: 100svh;
+  margin: auto;
+  justify-content: center;
+  gap: 16px;
+}
+.session-warning {
+  margin-bottom: 20px;
+  color: var(--orange);
+  line-height: 1.5;
+}
+.session-warning button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 /* The example is a static illustration. Each row represents half an hour. */
 .example {

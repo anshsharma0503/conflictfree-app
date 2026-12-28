@@ -1,30 +1,51 @@
-import { Link, Route, Routes } from 'react-router';
+import { Link, Outlet, Route, Routes } from 'react-router';
+import Brand from './components/Brand.jsx';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
 import ScheduleExample from './components/ScheduleExample.jsx';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import AuthPage from './pages/AuthPage.jsx';
+import Dashboard from './pages/Dashboard.jsx';
 import HomePage from './pages/HomePage.jsx';
-import RegisterPage from './pages/RegisterPage.jsx';
 
-export default function App() {
+function PublicLayout() {
+  const { error, retry } = useAuth();
   return (
     <div className="home">
       <main>
-        <Link className="brand" to="/" aria-label="ConflictFree home">
-          <img src="/mark.svg" alt="" width="28" height="28" />
-          ConflictFree
-        </Link>
+        <Brand />
         <div className="intro">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="*" element={
-              <>
-                <h1>Page not found</h1>
-                <p><Link to="/">Return to ConflictFree</Link></p>
-              </>
-            } />
-          </Routes>
+          {error && (
+            <div className="session-warning" role="alert">
+              Couldn’t check your session. <button type="button" onClick={retry}>Try again</button>
+            </div>
+          )}
+          <Outlet />
         </div>
       </main>
       <ScheduleExample />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<AuthPage key="login" />} />
+          <Route path="/register" element={<AuthPage key="register" registering />} />
+          <Route path="*" element={
+            <>
+              <h1>Page not found</h1>
+              <p><Link to="/">Return to ConflictFree</Link></p>
+            </>
+          } />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
+      </Routes>
+    </AuthProvider>
   );
 }
