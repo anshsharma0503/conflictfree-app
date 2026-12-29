@@ -1,6 +1,6 @@
 import { Router, json } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { getCurrentUser, login, logout, register } from '../controllers/authController.js';
+import { getCurrentUser, googleCallback, googleLogin, login, logout, register } from '../controllers/authController.js';
 import { requireAuth, requireDatabase } from '../middleware/requireAuth.js';
 
 const router = Router();
@@ -26,5 +26,7 @@ router.post('/register', limitAttempts(20), parseBody, requireDatabase, register
 router.post('/login', limitAttempts(10, true), parseBody, requireDatabase, login);
 router.get('/me', requireAuth, getCurrentUser);
 router.post('/logout', logout);
+router.get('/google', limitAttempts(30), googleLogin);
+router.get('/google/callback', limitAttempts(60), googleCallback);
 
 export default router;

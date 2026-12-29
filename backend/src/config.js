@@ -3,6 +3,10 @@ import mongoose from 'mongoose';
 export const localPort = 27142;
 export const localSet = 'cfAppLocal';
 
+export function googleEnabled() {
+  return Boolean(process.env.CF_GOOGLE_CLIENT_ID?.trim() && process.env.CF_GOOGLE_CLIENT_SECRET?.trim());
+}
+
 export function webOrigins(value = process.env.CF_WEB_ORIGINS ?? 'http://localhost:5173') {
   const origins = value.split(',').map(origin => origin.trim());
   for (const origin of origins) {

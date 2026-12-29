@@ -1,5 +1,7 @@
 import bcrypt from 'bcryptjs';
 import isEmail from 'validator/lib/isEmail.js';
+import { googleEnabled } from '../config.js';
+import { beginGoogleLogin, completeGoogleLogin, googleCallbackPage } from '../services/googleLogin.js';
 import User from '../models/User.js';
 import { endSession, startSession } from '../services/session.js';
 
@@ -85,5 +87,27 @@ export function getCurrentUser(req, res) {
 
 export function logout(req, res) {
   endSession(res);
-  res.json({ success: true });
+  res.json({ success: true, googleEnabled: googleEnabled() });
+}
+
+export async function googleLogin(req, res) {
+  if (!googleEnabled()) {
+    return res.status(503).json({ success: false, error: { message: 'Google sign-in is unavailable.' } });
+  }
+  const timezone = registrationTimezone(req.query.timezone);
+  const url = await beginGoogleLogin(req, res, timezone);
+  res.redirect(url);
+}
+
+export async function googleCallback(req, res) {
+  res.set('Referrer-Policy', 'no-referrer');
+  try {
+    const { user, error } = await completeGoogleLogin(req, res);
+    if (error) return res.redirect(googleCallbackPage + '?error=' + error);
+    startSession(res, user);
+    res.redirect(googleCallbackPage);
+  } catch {
+    // OAuth errors can contain the authorization code or provider credentials.
+    res.redirect(googleCallbackPage + '?error=failed');
+  }
 }

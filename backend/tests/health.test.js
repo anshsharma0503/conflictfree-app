@@ -53,6 +53,19 @@ test('malformed session keys fail without exposing the supplied value', () => {
   }
 });
 
+test('missing Google credentials leave local sign-in available without starting OAuth', async (t) => {
+  const secret = process.env.CF_GOOGLE_CLIENT_SECRET;
+  delete process.env.CF_GOOGLE_CLIENT_SECRET;
+  t.after(() => {
+    if (secret !== undefined) process.env.CF_GOOGLE_CLIENT_SECRET = secret;
+  });
+  const guest = await request(app).get('/api/auth/me').expect(401);
+  assert.equal(guest.body.googleEnabled, false);
+  const start = await request(app).get('/api/auth/google').expect(503);
+  assert.equal(start.headers.location, undefined);
+  assert.equal(start.headers['set-cookie'], undefined);
+});
+
 test('a disconnected database rejects registration without issuing a cookie', async () => {
   const response = await request(app).post('/api/auth/register')
     .send({ name: 'Riya', email: 'riya@example.com', password: 'test-only-password' })

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { googleEnabled } from '../config.js';
 import User from '../models/User.js';
 import { readSession } from '../services/session.js';
 
@@ -23,7 +24,9 @@ async function loadUser(req, res, next) {
 }
 
 function unauthorized(res) {
-  res.status(401).json({ success: false, error: { message: 'Please sign in again.' } });
+  res.status(401).json({
+    success: false, googleEnabled: googleEnabled(), error: { message: 'Please sign in again.' },
+  });
 }
 
 export const requireAuth = [identifySession, requireDatabase, loadUser];
