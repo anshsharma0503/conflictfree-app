@@ -15,4 +15,8 @@ Registration trims and lowercases email addresses. A unique index prevents dupli
 
 The HTTP-only cookie carries a signed user ID, session version and expiry. Protected requests verify the signature and expiry, then load the current user and match the version in one query. Logout clears this browser’s cookie. Other sessions stay active.
 
-React keeps the profile in memory. On refresh, the dashboard waits for `GET /api/auth/me`. A 401 returns the user to sign-in. Connection errors offer a retry. A late response cannot undo a newer login or logout.
+React keeps the profile in memory. On refresh, the dashboard waits for `GET /api/auth/me`. A 401 returns the user to sign-in. A late response cannot undo a newer login or logout. If a signup, login or logout response is lost, React checks `/me` before allowing another attempt. It never automatically resubmits the form.
+
+Google sign-in uses the authorization code flow with PKCE. The single API process keeps each attempt for up to ten minutes and consumes it before the code exchange. Restarting the API cancels pending attempts. The server verifies the ID token and nonce, sets the usual session cookie and redirects to `/auth/callback`. React loads the profile via `/me` and shows any sign-in error even when a previous session is still active. No Google tokens are stored.
+
+The Google subject has a unique sparse index. A first link requires a verified local email and a matching Google-verified Gmail or Workspace address. The conditional update preserves the local password. New accounts using third-party mailboxes still need local email verification. [Google’s email ownership guidance](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)

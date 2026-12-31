@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../../src/app.js';
 import { webOrigins } from '../../src/config.js';
@@ -98,4 +99,25 @@ test('untrusted writes cannot log out the signed-in browser', async (t) => {
   await agent.get('/api/auth/me').expect(200);
   await agent.post('/api/auth/logout').set('Referer', origin + '/dashboard').expect(200);
   await agent.get('/api/auth/me').expect(401);
+});
+
+test('session creation distinguishes validation errors, outages and unexpected database failures', async t => {
+  const email = 'failure-' + randomUUID() + '@example.com';
+  t.after(() => User.deleteOne({ email }));
+  const failures = [
+    [new mongoose.Error.ValidationError(), 400],
+    [new mongoose.Error.CastError('String', 'private', 'name'), 400],
+    [new mongoose.mongo.MongoNetworkError('private'), 503],
+    [new mongoose.mongo.MongoServerError({ message: 'private', code: 11000, keyPattern: { other: 1 } }), 500],
+    [new mongoose.mongo.MongoServerError({ message: 'private', code: 13 }), 500],
+  ];
+  for (const [error, status] of failures) {
+    const init = t.mock.method(User, 'init', async () => { throw error; });
+    const response = await request(app).post('/api/auth/register')
+      .send({ name: 'Riya', email, password: 'test password' }).expect(status);
+    init.mock.restore();
+    assert.ok(response.body.error.message);
+    assert.ok(!response.text.includes('private'));
+    assert.equal(response.headers['set-cookie'], undefined);
+  }
 });

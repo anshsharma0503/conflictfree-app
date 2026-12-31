@@ -21,7 +21,7 @@ test('keeps a failed signup editable, retries with the browser timezone and show
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const user = { id: '42', name: 'Riya Sharma', email: 'riya2@example.com', timezone };
   const fetch = vi.fn()
-    .mockResolvedValueOnce(Response.json({ success: false }, { status: 401 }))
+    .mockResolvedValueOnce(Response.json({ success: false, googleEnabled: true }, { status: 401 }))
     .mockResolvedValueOnce(Response.json({
       success: false, error: { message: 'An account with this email already exists.' },
     }, { status: 409 }))
@@ -29,10 +29,12 @@ test('keeps a failed signup editable, retries with the browser timezone and show
   vi.stubGlobal('fetch', fetch);
   openSignup();
 
+  await screen.findByRole('link', { name: 'Sign in with Google' });
   const submit = screen.getByRole('button', { name: 'Create account' });
   fireEvent.click(submit);
   expect(submit.disabled).toBe(true);
   expect((await screen.findByRole('alert')).textContent).toContain('already exists');
+  expect(screen.getByRole('link', { name: 'Sign in with Google' })).toBeTruthy();
   expect(screen.getByLabelText('Name').value).toBe(user.name);
   expect(screen.getByLabelText('Password').value).toBe('local test password');
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: user.email } });
@@ -55,12 +57,14 @@ test('missing browser timezone falls back to UTC and a network error allows retr
   vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({});
   const fetch = vi.fn()
     .mockResolvedValueOnce(Response.json({ success: false }, { status: 401 }))
-    .mockRejectedValue(new TypeError('offline'));
+    .mockRejectedValueOnce(new TypeError('offline'))
+    .mockResolvedValueOnce(Response.json({ success: false, googleEnabled: false }, { status: 401 }));
   vi.stubGlobal('fetch', fetch);
   openSignup();
   expect(screen.getByText('UTC')).toBeTruthy();
   fireEvent.click(screen.getByRole('button'));
-  await screen.findByRole('alert');
+  expect((await screen.findByRole('alert')).textContent).toContain('Try signing in');
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/auth/me', '/api/auth/register', '/api/auth/me']);
   expect(JSON.parse(fetch.mock.calls[1][1].body).timezone).toBe('UTC');
   expect(screen.getByLabelText('Email').value).toBe('riya@example.com');
   expect(screen.getByRole('button').disabled).toBe(false);

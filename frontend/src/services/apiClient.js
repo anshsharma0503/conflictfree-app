@@ -27,6 +27,7 @@ export async function apiRequest(path, { body, ...options } = {}) {
     }
     const error = new Error(message);
     error.status = response.status;
+    error.googleEnabled = data?.googleEnabled === true;
     throw error;
   }
   return data;

@@ -1,6 +1,7 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
+import { isDatabaseUnavailable } from './databaseErrors.js';
 import { credentialedCors, protectWrites } from './middleware/browserOrigin.js';
 import authRoutes from './routes/authRoutes.js';
 
@@ -46,7 +47,10 @@ app.use((error, req, res, next) => {
   if (error.type === 'entity.too.large') {
     return res.status(413).json({ success: false, error: { message: 'Request too large.' } });
   }
-  if (error instanceof mongoose.mongo.MongoError) {
+  if (error instanceof mongoose.Error.ValidationError || error instanceof mongoose.Error.CastError) {
+    return res.status(400).json({ success: false, error: { message: 'Invalid input.' } });
+  }
+  if (isDatabaseUnavailable(error)) {
     return res.status(503).json({ success: false, error: { message: 'Database unavailable. Try again.' } });
   }
   res.status(500).json({ success: false, error: { message: 'Something went wrong. Try again.' } });

@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { sessionKey } from '../config.js';
 
-const lifetimeSeconds = 7 * 24 * 60 * 60;
+const sessionLifetimeSeconds = 7 * 24 * 60 * 60;
 const cookieName = 'cf_app_session';
 
 function cookieOptions() {
@@ -17,13 +17,13 @@ export function startSession(res, user) {
   const token = jwt.sign({ sessionVersion: user.sessionVersion }, sessionKey(), {
     algorithm: 'HS256',
     subject: user.id,
-    expiresIn: lifetimeSeconds,
+    expiresIn: sessionLifetimeSeconds,
   });
 
-  res.cookie(cookieName, token, { ...cookieOptions(), maxAge: lifetimeSeconds * 1000 });
+  res.cookie(cookieName, token, { ...cookieOptions(), maxAge: sessionLifetimeSeconds * 1000 });
 }
 
-export function endSession(res) {
+export function clearSessionCookie(res) {
   res.clearCookie(cookieName, cookieOptions());
 }
 

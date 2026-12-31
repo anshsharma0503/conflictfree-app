@@ -5,6 +5,7 @@ import ScheduleExample from './components/ScheduleExample.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import GoogleCallback from './pages/GoogleCallback.jsx';
 import HomePage from './pages/HomePage.jsx';
 
 function PublicLayout() {
@@ -34,7 +35,8 @@ export default function App() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<AuthPage key="login" />} />
-          <Route path="/register" element={<AuthPage key="register" registering />} />
+          <Route path="/register" element={<AuthPage key="register" isRegistering />} />
+          <Route path="/auth/callback" element={<GoogleCallback />} />
           <Route path="*" element={
             <>
               <h1>Page not found</h1>

@@ -1,0 +1,56 @@
+.google-option { margin-top: 24px; }
+.google-option a { display: block; width: fit-content; margin: auto; }
+.google-option img { display: block; }
+.google-option span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 20px;
+}
+.google-option span::before, .google-option span::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid #d9d8d0;
+}
+.intro .google-unavailable { font-size: 13px; text-align: center; }
+.account-form { margin-top: 22px; }
+.account-form label {
+  display: block;
+  margin-top: 18px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.account-form input {
+  display: block;
+  margin-top: 7px;
+  width: 100%;
+  padding: 13px 14px;
+  background: #fffefa;
+  border: 1px solid #cecec7;
+  border-radius: 9px;
+  color: var(--ink);
+  font: 16px var(--sans);
+}
+#password-hint {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.timezone {
+  display: flex;
+  align-items: center;
+  margin: 22px 0;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.timezone strong {
+  margin-left: auto;
+  color: var(--ink);
+  font: 500 13px var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.current-email { overflow-wrap: anywhere; }

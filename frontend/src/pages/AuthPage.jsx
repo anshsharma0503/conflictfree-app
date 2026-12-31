@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
+import './auth.css';
 
 function browserTimezone() {
   try {
@@ -10,35 +11,55 @@ function browserTimezone() {
   }
 }
 
-export default function AuthPage({ registering = false }) {
-  const { user, pending, changeSession } = useAuth();
+export default function AuthPage({ isRegistering = false }) {
+  const { user, pendingAction, googleEnabled, changeSession, recovery, accountMismatch } = useAuth();
+  const { state } = useLocation();
   const [timezone] = useState(browserTimezone);
   const [error, setError] = useState('');
 
+  if (user && (state?.switchFailed || accountMismatch)) {
+    return (
+      <>
+        <h1>Account unchanged</h1>
+        <div className="warning" role="alert">{state?.notice ?? 'We couldn’t confirm the requested sign-in.'}</div>
+        <p>You’re still signed in as <strong className="current-email">{user.email}</strong>. Log out from the dashboard to switch accounts.</p>
+        <Link className="button" to="/dashboard" replace>Continue with current account</Link>
+      </>
+    );
+  }
   if (user) return <Navigate to="/dashboard" replace />;
 
   async function handleSubmit(event) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
-    if (registering) fields.timezone = timezone;
+    if (isRegistering) fields.timezone = timezone;
     setError('');
 
     try {
-      await changeSession(registering ? 'register' : 'login', fields);
+      await changeSession(isRegistering ? 'register' : 'login', fields);
     } catch (error) {
       setError(error.message);
     }
   }
 
-  const submitLabel = registering ? 'Create account' : 'Sign in';
-  const savingLabel = pending === 'register' ? 'Creating account…' : 'Signing in…';
+  const submitLabel = isRegistering ? 'Create account' : 'Sign in';
+  const savingLabel = pendingAction === 'register' ? 'Creating account…' : 'Signing in…';
 
   return (
     <>
-      <h1>{registering ? 'Create your account' : 'Sign in to ConflictFree'}</h1>
-      <p>{registering ? 'Sign up for ConflictFree with your email.' : 'Enter your email and password to open your dashboard.'}</p>
+      <h1>{isRegistering ? 'Create your account' : 'Sign in to ConflictFree'}</h1>
+      <p>{isRegistering ? 'Sign up to start planning meetings.' : 'Open your dashboard and account details.'}</p>
+      {state?.notice && !error && !pendingAction && <div className="warning" role="alert">{state.notice}</div>}
+      {googleEnabled && (
+        <div className="google-option">
+          <a href={pendingAction ? undefined : '/api/auth/google?timezone=' + encodeURIComponent(timezone)}>
+            <img src="/google-sign-in.png" alt="Sign in with Google" width="180" height="40" />
+          </a>
+          <span>or use email</span>
+        </div>
+      )}
       <form className="account-form" method="post" onSubmit={handleSubmit}>
-        {registering && (
+        {isRegistering && (
           <label>
             Name
             <input name="name" autoComplete="name" placeholder="Your name" maxLength={100} required />
@@ -51,11 +72,11 @@ export default function AuthPage({ registering = false }) {
         <label>
           Password
           <input type="password" name="password" minLength={8} required
-            autoComplete={registering ? 'new-password' : 'current-password'}
-            placeholder={registering ? 'Create a password' : 'Your password'}
-            aria-describedby={registering ? 'password-hint' : undefined} />
+            autoComplete={isRegistering ? 'new-password' : 'current-password'}
+            placeholder={isRegistering ? 'Create a password' : 'Your password'}
+            aria-describedby={isRegistering ? 'password-hint' : undefined} />
         </label>
-        {registering && (
+        {isRegistering && (
           <>
             <p id="password-hint">At least 8 characters and at most 72 UTF-8 bytes.</p>
             <p className="timezone">
@@ -69,15 +90,16 @@ export default function AuthPage({ registering = false }) {
           </>
         )}
         {error && <p className="warning" role="alert">{error}</p>}
-        <button className="button" type="submit" disabled={Boolean(pending)}>
-          {pending ? savingLabel : submitLabel}
+        <button className="button" type="submit" disabled={Boolean(pendingAction || recovery)}>
+          {pendingAction ? savingLabel : submitLabel}
         </button>
       </form>
       <p className="account-switch">
-        {registering
+        {isRegistering
           ? <>Already have an account? <Link to="/login">Sign in</Link></>
           : <>New to ConflictFree? <Link to="/register">Create account</Link></>}
       </p>
+      {googleEnabled === false && <p className="google-unavailable">Google sign-in isn’t configured yet.</p>}
     </>
   );
 }

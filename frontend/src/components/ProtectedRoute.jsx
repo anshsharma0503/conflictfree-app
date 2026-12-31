@@ -2,9 +2,9 @@ import { Navigate, Outlet } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function ProtectedRoute() {
-  const { user, checking, error, retry } = useAuth();
+  const { user, isChecking, error, retry } = useAuth();
 
-  if (checking) return <main className="session-check" role="status">Checking your session…</main>;
+  if (isChecking) return <main className="session-check" role="status">Checking your session…</main>;
   if (error) {
     return (
       <main className="session-check">

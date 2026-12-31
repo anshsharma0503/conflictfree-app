@@ -19,7 +19,23 @@ export default defineConfig(({ mode }) => {
       port,
       strictPort: true,
       proxy: {
-        '/api': { target },
+        '/api': {
+          target,
+          configure(proxy) {
+            // Keep OAuth codes and state out of Vite's proxy error logs.
+            proxy.on('error', (error, req, res) => {
+              req.url = req.url.split('?')[0];
+              if (req.url === '/api/auth/google' || req.url === '/api/auth/google/callback') {
+                if (res.headersSent) return;
+                res.writeHead(302, {
+                  Location: '/auth/callback?error=unavailable',
+                  'Cache-Control': 'no-store',
+                  'Referrer-Policy': 'no-referrer',
+                }).end();
+              }
+            });
+          },
+        },
         '/socket.io': { target, ws: true },
       },
     },

@@ -18,6 +18,19 @@ If you already have a backend environment file, retain its settings. Set `CF_SES
 
 The app selects `conflictfree_app_dev`. Integration tests use only `conflictfree_app_test`. MongoDB lists a new database after its first write.
 
+## Google sign-in
+
+Optional. Leave both Google settings blank to use email and password alone.
+
+1. Use a separate project in [Google Cloud](https://console.cloud.google.com/). Under **Google Auth Platform → Branding**, select **Get started**, enter the app name and your support and contact emails, and select **External** for personal Gmail accounts. While testing, add your Gmail address under **Audience → Test users**. [Google consent setup](https://developers.google.com/workspace/guides/configure-oauth-consent)
+2. Under **Data Access**, use only `openid`, email and profile. Under **Clients → Create client**, select **Web application**. Set the JavaScript origin to `http://localhost:5173` and the authorized redirect URI to `http://localhost:5173/api/auth/google/callback`. Vite proxies this callback to the API. [Google web client setup](https://developers.google.com/workspace/guides/create-credentials)
+3. Add `CF_GOOGLE_CLIENT_ID` and `CF_GOOGLE_CLIENT_SECRET` to the existing `backend/.env`. Keep the session key. Keep Google credentials out of Git and the frontend.
+4. With MongoDB running, restart `npm run dev` from the project root. Open [Sign in](http://localhost:5173/login), choose **Sign in with Google** and use a Gmail address that has no pending local registration. Check that the dashboard shows the right account and survives refresh.
+
+For `redirect_uri_mismatch`, match the first `CF_WEB_ORIGINS` entry plus `/api/auth/google/callback` exactly. The API sends you to the React page `/auth/callback` after handling Google's response. Register only the API callback with Google.
+
+If the API goes offline, select **Try again** after it restarts to check your session. If you see **Account unchanged**, continue to the dashboard and log out before switching accounts. For a linking conflict, use the original sign-in method. Pending local accounts must verify their email before linking.
+
 ## Optional overrides
 
 Add overrides to the corresponding `.env` file and restart the app after changes.

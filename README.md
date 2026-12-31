@@ -1,6 +1,6 @@
 # ConflictFree Scheduler
 
-A meeting scheduler for finding a time when people and rooms are available. You can check service health, register, sign in and log out. The protected dashboard shows your account details and a clock in the time zone saved at signup. The schedule alongside the form is an illustration.
+A meeting scheduler for finding a time when people and rooms are available. Sign in with email and password or [configure Google sign-in](SETUP.md#google-sign-in). The protected dashboard shows your account details and a clock in the time zone saved at signup. The schedule alongside the form is an illustration.
 
 ## Run locally
 
@@ -20,7 +20,7 @@ Use Ctrl+C in the app terminal, then the database terminal, to stop.
 | Root command | What it checks |
 | --- | --- |
 | `npm test` | API, configuration and React behavior without a database |
-| `npm run test:db` | Registration, login, session checks, logout and transactions on the test database |
+| `npm run test:db` | Password and Google sign-in, sessions and transactions on the test database. Google calls are simulated. |
 | `npm run build` | Production frontend build in `frontend/dist` |
 
 [Architecture](ARCHITECTURE.md) · [Progress](PROGRESS.md)

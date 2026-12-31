@@ -66,6 +66,8 @@ function expectError(res, reason) {
 
 test('sign-in asks only for identity, binds the browser and creates one private session', async t => {
   const claims = identity(t);
+  const guest = await request(app).get('/api/auth/me').expect(401);
+  assert.equal(guest.body.googleEnabled, true);
   const { url, cookie, state, signIn } = await begin();
   const params = url.searchParams;
   assert.equal(url.origin, 'https://accounts.google.com');
@@ -92,6 +94,9 @@ test('sign-in asks only for identity, binds the browser and creates one private 
   assert.deepEqual(me.body.user, {
     id: stored.id, email: claims.email, name: 'Riya', timezone: 'Asia/Kolkata', emailVerified: true,
   });
+  const logout = await request(app).post('/api/auth/logout').set('Origin', origin)
+    .set('Cookie', session.split(';')[0]).expect(200);
+  assert.deepEqual(logout.body, { success: true, googleEnabled: true });
   const again = await begin();
   const returning = await again.signIn(claims);
   assert.equal(returning.headers.location, page);

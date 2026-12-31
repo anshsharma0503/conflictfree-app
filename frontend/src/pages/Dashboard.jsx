@@ -31,7 +31,7 @@ function LocalTime({ timezone }) {
 }
 
 export default function Dashboard() {
-  const { user, registered, pending, changeSession } = useAuth();
+  const { user, justRegistered, pendingAction, changeSession } = useAuth();
   const [error, setError] = useState('');
 
   async function handleLogout() {
@@ -58,17 +58,17 @@ export default function Dashboard() {
             Overview
           </NavLink>
         </nav>
-        <button className="logout" type="button" disabled={Boolean(pending)} onClick={handleLogout}>
+        <button className="logout" type="button" disabled={Boolean(pendingAction)} onClick={handleLogout}>
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5" />
           </svg>
-          {pending ? 'Logging out…' : 'Log out'}
+          {pendingAction ? 'Logging out…' : 'Log out'}
         </button>
       </aside>
       <main>
         <div className="overview">
           {error && <p className="session-warning" role="alert">Couldn’t log out. {error}</p>}
-          {registered && <p className="signup-success" role="status">Account created</p>}
+          {justRegistered && <p className="signup-success" role="status">Account created</p>}
           <h1>Welcome, {user.name.split(' ')[0]}</h1>
           <LocalTime timezone={user.timezone} />
           <section className="profile" aria-labelledby="profile-title">

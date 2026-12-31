@@ -38,7 +38,7 @@ main {
   padding: clamp(26px, 3.3vw, 56px);
 }
 
-.brand, .service, dt, dd, .button, .timezone, .example-header, .example-header span {
+.brand, .service, dt, dd, .button, .example-header, .example-header span {
   display: flex;
   align-items: center;
 }
@@ -149,41 +149,6 @@ a { color: var(--green); }
 }
 time { font-family: var(--mono); }
 
-.account-form { margin-top: 26px; }
-.account-form label {
-  display: block;
-  margin-top: 18px;
-  font-size: 15px;
-  font-weight: 550;
-}
-.account-form input {
-  display: block;
-  margin-top: 7px;
-  width: 100%;
-  padding: 13px 14px;
-  background: #fffefa;
-  border: 1px solid #cecec7;
-  border-radius: 9px;
-  color: var(--ink);
-  font: 16px var(--sans);
-}
-#password-hint {
-  margin-top: 7px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.timezone {
-  margin: 22px 0;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 14px;
-}
-.timezone strong {
-  margin-left: auto;
-  color: var(--ink);
-  font: 500 13px var(--mono);
-  overflow-wrap: anywhere;
-}
 .intro .account-switch { text-align: center; font-size: 14px; }
 .account-switch a { font-weight: 600; text-underline-offset: 3px; }
 .session-check {
