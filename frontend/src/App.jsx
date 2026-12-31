@@ -7,6 +7,7 @@ import AuthPage from './pages/AuthPage.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import GoogleCallback from './pages/GoogleCallback.jsx';
 import HomePage from './pages/HomePage.jsx';
+import VerifyEmailPage from './pages/VerifyEmailPage.jsx';
 
 function PublicLayout() {
   const { error, retry } = useAuth();
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/login" element={<AuthPage key="login" />} />
           <Route path="/register" element={<AuthPage key="register" isRegistering />} />
           <Route path="/auth/callback" element={<GoogleCallback />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="*" element={
             <>
               <h1>Page not found</h1>

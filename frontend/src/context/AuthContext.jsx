@@ -1,19 +1,20 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiRequest } from '../services/apiClient.js';
 
 const AuthContext = createContext(null);
 const sessionTimeoutMs = 10000;
 
-function readUser(data) {
+function readSession(data) {
   if (!data?.user?.id) throw new Error('Could not confirm your account. Try again.');
-  return data.user;
+  return { user: data.user, verification: data.verification };
 }
 
 async function checkSession({ signal = AbortSignal.timeout(sessionTimeoutMs), recovery } = {}) {
   try {
     const data = await apiRequest('/auth/me', { signal });
-    const user = readUser(data);
-    return { user, accountMismatch: Boolean(recovery?.email && user.email !== recovery.email) };
+    const session = readSession(data);
+    const accountMismatch = Boolean(recovery?.email && session.user.email !== recovery.email);
+    return { ...session, accountMismatch };
   } catch (error) {
     if (error.status === 401) return { user: null, googleEnabled: error.googleEnabled };
     return { error: error.message, recovery };
@@ -37,6 +38,14 @@ export function AuthProvider({ children }) {
     return () => controller.abort();
   }, [isChecking, recovery]);
 
+  const refreshSession = useCallback(async () => {
+    const result = await checkSession();
+    if (!result.error) {
+      setSession(current => current === session && !current.pendingAction ? result : current);
+    }
+    return result;
+  }, [session]);
+
   async function changeSession(action, fields) {
     if (session.pendingAction || recovery) return;
     setSession({ user: session.user, googleEnabled: session.googleEnabled, pendingAction: action });
@@ -47,7 +56,7 @@ export function AuthProvider({ children }) {
       if (action === 'logout') {
         setSession({ user: null, googleEnabled: data?.googleEnabled === true });
       } else {
-        setSession({ user: readUser(data), justRegistered: action === 'register' });
+        setSession({ ...readSession(data), justRegistered: action === 'register' });
       }
     } catch (error) {
       const email = fields?.email?.trim().toLowerCase();
@@ -72,7 +81,7 @@ export function AuthProvider({ children }) {
 
   const retry = () => setSession({ isChecking: true, recovery });
   return (
-    <AuthContext.Provider value={{ ...session, changeSession, retry }}>
+    <AuthContext.Provider value={{ ...session, changeSession, refreshSession, retry }}>
       {children}
     </AuthContext.Provider>
   );

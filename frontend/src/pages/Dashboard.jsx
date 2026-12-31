@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router';
 import Brand from '../components/Brand.jsx';
+import EmailVerificationBanner from '../components/EmailVerificationBanner.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import './dashboard.css';
 
@@ -70,6 +71,7 @@ export default function Dashboard() {
           {error && <p className="session-warning" role="alert">Couldn’t log out. {error}</p>}
           {justRegistered && <p className="signup-success" role="status">Account created</p>}
           <h1>Welcome, {user.name.split(' ')[0]}</h1>
+          {user.emailVerified === false && <EmailVerificationBanner key={user.id} />}
           <LocalTime timezone={user.timezone} />
           <section className="profile" aria-labelledby="profile-title">
             <h2 id="profile-title">Your account</h2>

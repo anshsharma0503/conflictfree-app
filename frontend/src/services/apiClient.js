@@ -21,12 +21,13 @@ export async function apiRequest(path, { body, ...options } = {}) {
   if (!response.ok || !data?.success) {
     const seconds = Number(response.headers.get('Retry-After'));
     let message = data?.error?.message || 'The API did not respond as expected. Try again.';
-    if (response.status === 429 && seconds > 0) {
+    if (response.status === 429 && seconds > 0 && !data?.error?.message) {
       const minutes = Math.ceil(seconds / 60);
       message = `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`;
     }
     const error = new Error(message);
     error.status = response.status;
+    if (Number.isFinite(seconds) && seconds > 0) error.retryAfterSeconds = seconds;
     error.googleEnabled = data?.googleEnabled === true;
     throw error;
   }

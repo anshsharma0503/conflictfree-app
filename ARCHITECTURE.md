@@ -20,3 +20,7 @@ React keeps the profile in memory. On refresh, the dashboard waits for `GET /api
 Google sign-in uses the authorization code flow with PKCE. The single API process keeps each attempt for up to ten minutes and consumes it before the code exchange. Restarting the API cancels pending attempts. The server verifies the ID token and nonce, sets the usual session cookie and redirects to `/auth/callback`. React loads the profile via `/me` and shows any sign-in error even when a previous session is still active. No Google tokens are stored.
 
 The Google subject has a unique sparse index. A first link requires a verified local email and a matching Google-verified Gmail or Workspace address. The conditional update preserves the local password. New accounts using third-party mailboxes still need local email verification. [Google’s email ownership guidance](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
+
+Verification requests update the same user’s last five request times and replace one token hash in a MongoDB transaction. A competing transaction retries against the updated cooldown. Mail runs after commit, so a failed send still counts toward the limit and the old link stays invalid. Signup keeps its session.
+
+The link carries the token in a URL fragment. The page posts it only after confirmation. The API checks expiry, marks the token used and verifies the matching user and email in one transaction. Other tabs recheck the session when notified or refocused.

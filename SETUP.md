@@ -31,6 +31,19 @@ For `redirect_uri_mismatch`, match the first `CF_WEB_ORIGINS` entry plus `/api/a
 
 If the API goes offline, select **Try again** after it restarts to check your session. If you see **Account unchanged**, continue to the dashboard and log out before switching accounts. For a linking conflict, use the original sign-in method. Pending local accounts must verify their email before linking.
 
+## Email verification
+
+Leave both Brevo settings blank for local testing. Register a test account and open the newest text file for that address in `backend/.data/mailbox/`. Copy the entire link, including the fragment after `#`, into a new tab. Select **Verify email**. The original dashboard should show **Verified** and hide the banner. These files contain private links. Keep them out of Git and delete them after testing. Production disables the local mailbox.
+
+Verification links use the first `CF_WEB_ORIGINS` entry and the path `/verify-email`, normally `http://localhost:5173/verify-email`. Only the newest link works, once, within 24 hours. Signup and resends count toward one request per minute and five per rolling hour. The dashboard shows the remaining wait.
+
+Use an address you control for a live delivery check.
+
+1. In Brevo, open **Settings → Senders, Domains, IPs → Senders**. [Add a sender](https://help.brevo.com/hc/en-us/articles/208836149-Create-a-new-sender-From-name-and-From-email) and complete verification if prompted.
+2. Under **Settings → SMTP & API → API Keys & MCP**, [create a key](https://help.brevo.com/hc/en-us/articles/209467485-Create-and-manage-your-API-keys) with permission to send transactional emails.
+3. In `backend/.env`, set `CF_BREVO_API_KEY` privately and `CF_BREVO_SENDER_EMAIL` to the verified sender address. Restart `npm run dev` from the project root. Keep MongoDB running.
+4. Register with your own inbox or select **Resend email** on an unverified account. Check the inbox and spam folder, then verify the newest link on the computer running the app. Provider acceptance alone cannot confirm receipt.
+
 ## Optional overrides
 
 Add overrides to the corresponding `.env` file and restart the app after changes.
