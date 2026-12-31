@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import app from '../../src/app.js';
+import EmailVerificationToken from '../../src/models/EmailVerificationToken.js';
 import User from '../../src/models/User.js';
 import { useTestDatabase } from '../testDatabase.js';
 
@@ -15,6 +16,7 @@ process.env.CF_SESSION_SECRET = key.toString('hex');
 function account(t) {
   const email = `riya-${randomUUID()}@example.com`;
   t.after(() => User.deleteOne({ email }));
+  t.after(() => EmailVerificationToken.deleteOne({ email }));
   return { name: '  Riya Sharma  ', email, password: 'my test passphrase', timezone: 'Asia/Kolkata' };
 }
 
@@ -33,6 +35,7 @@ test('signup stores a private bcrypt hash, returns a safe profile and signs a se
   assert.ok(await bcrypt.compare(input.password, stored.passwordHash));
   assert.deepEqual(response.body, {
     success: true,
+    verification: { delivery: 'accepted', retryAfterSeconds: 60 },
     user: { id: user.id, name: 'Riya Sharma', email: input.email, timezone: input.timezone, emailVerified: false },
   });
 

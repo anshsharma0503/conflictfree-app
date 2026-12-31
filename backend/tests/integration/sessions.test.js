@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../../src/app.js';
 import { webOrigins } from '../../src/config.js';
+import EmailVerificationToken from '../../src/models/EmailVerificationToken.js';
 import User from '../../src/models/User.js';
 import { useTestDatabase } from '../testDatabase.js';
 
@@ -18,6 +19,7 @@ async function signup(t) {
   const email = `kabir-${randomUUID()}@example.com`;
   const password = 'local test password';
   t.after(() => User.deleteOne({ email }));
+  t.after(() => EmailVerificationToken.deleteOne({ email }));
   const agent = request.agent(app);
   const response = await agent.post('/api/auth/register').set('Origin', origin)
     .send({ name: 'Kabir', timezone: 'Asia/Kolkata', email, password }).expect(201);
@@ -27,7 +29,9 @@ async function signup(t) {
 test('registration and login restore a fresh profile and logout clears this browser’s cookie', async (t) => {
   const { agent, email, password, user } = await signup(t);
   const current = await agent.get('/api/auth/me').expect(200).expect('Cache-Control', 'no-store');
-  assert.deepEqual(current.body, { success: true, user });
+  assert.deepEqual(current.body.user, user);
+  assert.equal(current.body.success, true);
+  assert.ok(current.body.verification.retryAfterSeconds > 0);
 
   const logout = await agent.post('/api/auth/logout').set('Origin', origin).expect(200);
   const [cookie] = logout.headers['set-cookie'];
@@ -40,7 +44,8 @@ test('registration and login restore a fresh profile and logout clears this brow
 
   const login = await agent.post('/api/auth/login').set('Origin', origin)
     .send({ email: `  ${email.toUpperCase()} `, password }).expect(200);
-  assert.deepEqual(login.body, { success: true, user });
+  assert.deepEqual(login.body.user, user);
+  assert.ok(login.body.verification.retryAfterSeconds > 0);
   assert.ok(login.headers['set-cookie'][0].includes('HttpOnly'));
 
   await User.updateOne({ email }, { $set: { name: 'Kabir Sen', timezone: 'Europe/Paris' } });

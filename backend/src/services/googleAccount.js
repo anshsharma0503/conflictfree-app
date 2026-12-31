@@ -1,6 +1,7 @@
 import isEmail from 'validator/lib/isEmail.js';
 import { isDuplicateKey } from '../databaseErrors.js';
 import User from '../models/User.js';
+import { requestSignupVerification } from './emailVerification.js';
 
 export async function resolveGoogleSignIn(claims, timezone) {
   const googleId = claims.sub;
@@ -30,6 +31,7 @@ export async function resolveGoogleSignIn(claims, timezone) {
     const user = await User.create({
       googleId, email, name: (name || email).slice(0, 100), timezone, emailVerified: isGoogleHosted,
     });
+    if (!user.emailVerified) await requestSignupVerification(user.id);
     return { user };
   } catch (error) {
     // Unique indexes also protect against simultaneous attempts to link different identities.

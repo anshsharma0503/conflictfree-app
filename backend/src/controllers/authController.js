@@ -1,11 +1,22 @@
 import { googleEnabled } from '../config.js';
 import { isDatabaseUnavailable, isDuplicateKey } from '../databaseErrors.js';
+import {
+  confirmEmail, requestSignupVerification, requestVerification, retryAfterSeconds,
+} from '../services/emailVerification.js';
 import { consumeGoogleCallback, createGoogleSignInUrl, googleCallbackPage } from '../services/googleSignIn.js';
 import { authenticatePassword, createLocalUser, credentialsError } from '../services/localAccount.js';
 import { clearSessionCookie, startSession } from '../services/session.js';
 
 function serializeUser({ id, name, email, timezone, emailVerified }) {
   return { id, name, email, timezone, emailVerified };
+}
+
+function sessionResponse(user, verification) {
+  const result = { success: true, user: serializeUser(user) };
+  if (!user.emailVerified) {
+    result.verification = verification ?? { retryAfterSeconds: retryAfterSeconds(user.verificationRequests) };
+  }
+  return result;
 }
 
 function registrationTimezone(value) {
@@ -32,7 +43,8 @@ export async function register(req, res) {
   try {
     const user = await createLocalUser({ name, email, password, timezone: registrationTimezone(timezone) });
     startSession(res, user);
-    res.status(201).json({ success: true, user: serializeUser(user) });
+    const verification = await requestSignupVerification(user.id);
+    res.status(201).json(sessionResponse(user, verification));
   } catch (error) {
     if (!isDuplicateKey(error, 'email')) throw error;
     res.status(409).json({
@@ -54,11 +66,35 @@ export async function login(req, res) {
   }
 
   startSession(res, user);
-  res.json({ success: true, user: serializeUser(user) });
+  res.json(sessionResponse(user));
 }
 
 export function getCurrentUser(req, res) {
-  res.json({ success: true, user: serializeUser(req.user) });
+  res.json(sessionResponse(req.user));
+}
+
+export async function verifyEmail(req, res) {
+  const user = await confirmEmail(req.body?.token);
+  if (!user) {
+    return res.status(400).json({
+      success: false, error: { message: 'This verification link is invalid or expired. Request a new one from your dashboard.' },
+    });
+  }
+  res.json({ success: true, user: { id: user.id, emailVerified: true } });
+}
+
+export async function resendVerificationEmail(req, res) {
+  const verification = await requestVerification(req.user.id);
+  if (verification.status === 409) {
+    return res.status(409).json({ success: false, error: { message: 'Email already verified.' } });
+  }
+  if (verification.status === 429 || verification.delivery === 'unavailable') {
+    res.set('Retry-After', String(verification.retryAfterSeconds));
+    const message = verification.status === 429
+      ? 'Please wait before requesting another link.' : 'Verification email is unavailable. Try again later.';
+    return res.status(verification.status ?? 503).json({ success: false, error: { message } });
+  }
+  res.json({ success: true, verification });
 }
 
 export function logout(req, res) {

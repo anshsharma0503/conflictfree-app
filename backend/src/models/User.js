@@ -7,6 +7,7 @@ const userSchema = new mongoose.Schema({
   passwordHash: { type: String, select: false, required() { return !this.googleId; } },
   timezone: { type: String, default: 'UTC' },
   emailVerified: { type: Boolean, default: false },
+  verificationRequests: { type: [Date], default: undefined },
   sessionVersion: { type: Number, default: 0 },
 }, { timestamps: true });
 

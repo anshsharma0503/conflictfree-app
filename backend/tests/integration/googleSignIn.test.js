@@ -4,10 +4,11 @@ import { beforeEach, test } from 'node:test';
 import { OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
+import EmailVerificationToken from '../../src/models/EmailVerificationToken.js';
 import User from '../../src/models/User.js';
 import { useTestDatabase } from '../testDatabase.js';
 
-useTestDatabase();
+const mailbox = useTestDatabase();
 const origin = 'http://localhost:5173';
 const startPath = '/api/auth/google';
 const callback = startPath + '/callback';
@@ -33,6 +34,7 @@ beforeEach(t => {
 function identity(t) {
   const email = 'google-' + randomUUID() + '@example.com';
   t.after(() => User.deleteOne({ email }));
+  t.after(() => EmailVerificationToken.deleteOne({ email }));
   return { sub: randomUUID(), name: 'Riya', email, email_verified: true, hd: 'example.com' };
 }
 
@@ -129,6 +131,18 @@ test('token failures, a wrong audience or nonce, and unverified email never crea
   }
   expectError(await (await begin()).signIn({ ...claims, email_verified: false }), 'unverified');
   assert.equal(await User.countDocuments({ email: claims.email }), 0);
+});
+
+test('a new Google identity with an external mailbox gets one local verification request', async t => {
+  const claims = { ...identity(t), hd: undefined };
+  const before = mailbox.length;
+  for (let i = 0; i < 2; i++) {
+    const response = await (await begin()).signIn(claims);
+    assert.equal(response.headers.location, page);
+  }
+  assert.equal((await User.findOne({ email: claims.email })).emailVerified, false);
+  assert.equal(mailbox.length, before + 1);
+  assert.equal(mailbox.at(-1).to[0].email, claims.email);
 });
 
 test('verified local users keep their profile and password when competing Google links arrive', async t => {
