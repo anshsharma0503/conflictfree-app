@@ -31,6 +31,15 @@ test('a disconnected database rejects registration without issuing a cookie', as
   assert.equal(response.body.success, false);
 });
 
+test('password recovery requires the database and rejects oversized writes before lookup', async () => {
+  for (const action of ['forgot-password', 'reset-password']) {
+    const path = '/api/auth/' + action;
+    await request(app).post(path).send({ email: 'test@example.com' }).expect(503);
+    await request(app).post(path).send({ token: 'x'.repeat(9000) }).expect(413);
+  }
+  await request(app).get('/api/auth/reset-password/status').expect(503);
+});
+
 test('a database outage is distinct from missing credentials', async () => {
   const key = randomBytes(32);
   process.env.CF_SESSION_SECRET = key.toString('hex');

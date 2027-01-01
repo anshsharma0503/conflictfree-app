@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema({
   timezone: { type: String, default: 'UTC' },
   emailVerified: { type: Boolean, default: false },
   verificationRequests: { type: [Date], default: undefined },
+  passwordResetRequests: { type: [Date], default: undefined },
   sessionVersion: { type: Number, default: 0 },
 }, { timestamps: true });
 

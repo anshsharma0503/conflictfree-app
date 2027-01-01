@@ -44,7 +44,7 @@ test('credentialed CORS allows exact origins and rejects unsafe requests before 
   const other = 'https://other.example';
   const read = await request(app).get('/api/health').set('Origin', other);
   assert.equal(read.headers['access-control-allow-origin'], undefined);
-  for (const path of ['register', 'login', 'logout', 'verify-email', 'verify-email/resend']) {
+  for (const path of ['register', 'login', 'logout', 'verify-email', 'verify-email/resend', 'forgot-password', 'reset-password']) {
     await request(app).post('/api/auth/' + path).set('Origin', other)
       .type('json').send('{').expect(403);
   }

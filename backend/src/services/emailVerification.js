@@ -1,27 +1,14 @@
-import { createHash, randomBytes } from 'node:crypto';
 import { webOrigins } from '../config.js';
 import EmailVerificationToken from '../models/EmailVerificationToken.js';
 import User from '../models/User.js';
+import { createLinkToken, hashLinkToken, recentRequests, retryAfterSeconds } from './accountLinks.js';
 import { sendEmail } from './mail.js';
 
-const minuteMs = 60_000;
-const hourMs = 60 * minuteMs;
-const maxRequestsPerHour = 5;
-
-function hashToken(token) {
-  return createHash('sha256').update(token).digest('hex');
-}
-
-export function retryAfterSeconds(requests = [], now = Date.now()) {
-  if (!requests.length) return 0;
-  const nextMinute = requests.at(-1).getTime() + minuteMs;
-  const nextHour = requests.length === maxRequestsPerHour ? requests[0].getTime() + hourMs : 0;
-  return Math.max(0, Math.ceil((Math.max(nextMinute, nextHour) - now) / 1000));
-}
+const verificationLifetimeMs = 24 * 60 * 60 * 1000;
 
 export async function requestVerification(userId) {
   await EmailVerificationToken.init();
-  const token = randomBytes(32).toString('base64url');
+  const token = createLinkToken();
   const result = await User.db.transaction(async session => {
     const user = await User.findById(userId).session(session);
     if (!user || user.emailVerified) return { status: 409 };
@@ -30,11 +17,11 @@ export async function requestVerification(userId) {
     if (wait) return { status: 429, retryAfterSeconds: wait };
 
     // Competing resends write the same user. A retry reads the winning cooldown.
-    const requests = [...(user.verificationRequests ?? []), new Date(now)].slice(-maxRequestsPerHour);
+    const requests = recentRequests(user.verificationRequests, now);
     await User.updateOne({ _id: userId }, { verificationRequests: requests }, { session });
     await EmailVerificationToken.updateOne({ user: userId }, {
-      email: user.email, tokenHash: hashToken(token), createdAt: new Date(now),
-      expiresAt: new Date(now + 24 * hourMs), usedAt: null,
+      email: user.email, tokenHash: hashLinkToken(token), createdAt: new Date(now),
+      expiresAt: new Date(now + verificationLifetimeMs), usedAt: null,
     }, { session, upsert: true });
     return { email: user.email, retryAfterSeconds: retryAfterSeconds(requests, now) };
   });
@@ -65,11 +52,12 @@ export async function requestSignupVerification(userId) {
 }
 
 export async function confirmEmail(token) {
-  if (typeof token !== 'string' || !/^[\w-]{43}$/.test(token)) return null;
+  const tokenHash = hashLinkToken(token);
+  if (!tokenHash) return null;
   return User.db.transaction(async session => {
     const now = new Date();
     const link = await EmailVerificationToken.findOneAndUpdate(
-      { tokenHash: hashToken(token), usedAt: null, expiresAt: { $gt: now } },
+      { tokenHash, usedAt: null, expiresAt: { $gt: now } },
       { usedAt: now }, { session },
     );
     if (!link) return null;

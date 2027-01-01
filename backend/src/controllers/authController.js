@@ -1,10 +1,9 @@
 import { googleEnabled } from '../config.js';
 import { isDatabaseUnavailable, isDuplicateKey } from '../databaseErrors.js';
-import {
-  confirmEmail, requestSignupVerification, requestVerification, retryAfterSeconds,
-} from '../services/emailVerification.js';
+import { retryAfterSeconds } from '../services/accountLinks.js';
+import { confirmEmail, requestSignupVerification, requestVerification } from '../services/emailVerification.js';
 import { consumeGoogleCallback, createGoogleSignInUrl, googleCallbackPage } from '../services/googleSignIn.js';
-import { authenticatePassword, createLocalUser, credentialsError } from '../services/localAccount.js';
+import { authenticatePassword, createLocalUser, emailError, passwordError } from '../services/localAccount.js';
 import { clearSessionCookie, startSession } from '../services/session.js';
 
 function serializeUser({ id, name, email, timezone, emailVerified }) {
@@ -37,7 +36,7 @@ export async function register(req, res) {
       success: false, error: { message: 'Enter a name between 1 and 100 characters.' },
     });
   }
-  const message = credentialsError(email, password);
+  const message = emailError(email) || passwordError(password);
   if (message) return res.status(400).json({ success: false, error: { message } });
 
   try {
@@ -55,7 +54,7 @@ export async function register(req, res) {
 
 export async function login(req, res) {
   const { email, password } = req.body ?? {};
-  const message = credentialsError(email, password);
+  const message = emailError(email) || passwordError(password);
   if (message) return res.status(400).json({ success: false, error: { message } });
 
   const user = await authenticatePassword(email, password);

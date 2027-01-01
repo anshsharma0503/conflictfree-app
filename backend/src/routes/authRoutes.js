@@ -4,6 +4,7 @@ import {
   getCurrentUser, handleGoogleCallback, login, logout, register, resendVerificationEmail,
   startGoogleSignIn, verifyEmail,
 } from '../controllers/authController.js';
+import { changePassword, forgotPassword, getResetStatus } from '../controllers/passwordResetController.js';
 import { requireAuth, requireDatabase } from '../middleware/requireAuth.js';
 
 const router = Router();
@@ -31,6 +32,9 @@ router.get('/me', requireAuth, getCurrentUser);
 router.post('/logout', logout);
 router.post('/verify-email', limitAttempts(30), parseBody, requireDatabase, verifyEmail);
 router.post('/verify-email/resend', limitAttempts(30), parseBody, requireAuth, resendVerificationEmail);
+router.post('/forgot-password', limitAttempts(20), parseBody, requireDatabase, forgotPassword);
+router.get('/reset-password/status', limitAttempts(60), requireDatabase, getResetStatus);
+router.post('/reset-password', limitAttempts(20), parseBody, requireDatabase, changePassword);
 router.get('/google', limitAttempts(30), startGoogleSignIn);
 router.get('/google/callback', limitAttempts(60), handleGoogleCallback);
 
