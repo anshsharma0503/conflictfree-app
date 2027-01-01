@@ -17,18 +17,8 @@ export default function EmailVerificationBanner() {
   const [needsCheck, setNeedsCheck] = useState(false);
 
   useEffect(() => {
-    async function refresh() {
-      const current = await refreshSession();
-      if (!current.error) setCooldown(current.verification);
-    }
-    const channel = window.BroadcastChannel && new BroadcastChannel('cf-email-verified');
-    if (channel) channel.onmessage = refresh;
-    window.addEventListener('focus', refresh);
-    return () => {
-      channel?.close();
-      window.removeEventListener('focus', refresh);
-    };
-  }, [refreshSession]);
+    setCooldown(verification);
+  }, [verification]);
 
   useEffect(() => {
     const wait = cooldown?.retryAfterSeconds ?? 0;

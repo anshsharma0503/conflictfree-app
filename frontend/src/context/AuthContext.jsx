@@ -4,6 +4,13 @@ import { apiRequest } from '../services/apiClient.js';
 const AuthContext = createContext(null);
 const sessionTimeoutMs = 10000;
 
+export function notifyAccountChange() {
+  if (!window.BroadcastChannel) return;
+  const channel = new BroadcastChannel('cf-account');
+  channel.postMessage('refresh');
+  channel.close();
+}
+
 function readSession(data) {
   if (!data?.user?.id) throw new Error('Could not confirm your account. Try again.');
   return { user: data.user, verification: data.verification };
@@ -46,6 +53,23 @@ export function AuthProvider({ children }) {
     return result;
   }, [session]);
 
+  useEffect(() => {
+    if (!session.user || session.pendingAction) return;
+    // Tabs only signal a change. The cookie and /me still determine the active account.
+    const channel = window.BroadcastChannel && new BroadcastChannel('cf-account');
+    if (channel) channel.onmessage = refreshSession;
+    window.addEventListener('focus', refreshSession);
+    return () => {
+      channel?.close();
+      window.removeEventListener('focus', refreshSession);
+    };
+  }, [session.user, session.pendingAction, refreshSession]);
+
+  function clearSession(googleEnabled) {
+    setSession({ user: null, googleEnabled: googleEnabled === true });
+    notifyAccountChange();
+  }
+
   async function changeSession(action, fields) {
     if (session.pendingAction || recovery) return;
     setSession({ user: session.user, googleEnabled: session.googleEnabled, pendingAction: action });
@@ -54,7 +78,7 @@ export function AuthProvider({ children }) {
         method: 'POST', body: fields, signal: AbortSignal.timeout(15000),
       });
       if (action === 'logout') {
-        setSession({ user: null, googleEnabled: data?.googleEnabled === true });
+        clearSession(data?.googleEnabled);
       } else {
         setSession({ ...readSession(data), justRegistered: action === 'register' });
       }
@@ -81,7 +105,7 @@ export function AuthProvider({ children }) {
 
   const retry = () => setSession({ isChecking: true, recovery });
   return (
-    <AuthContext.Provider value={{ ...session, changeSession, refreshSession, retry }}>
+    <AuthContext.Provider value={{ ...session, changeSession, clearSession, refreshSession, retry }}>
       {children}
     </AuthContext.Provider>
   );

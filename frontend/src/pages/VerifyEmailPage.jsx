@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { useAuth } from '../context/AuthContext.jsx';
+import { notifyAccountChange, useAuth } from '../context/AuthContext.jsx';
 import { apiRequest } from '../services/apiClient.js';
 
 export default function VerifyEmailPage() {
@@ -21,11 +21,7 @@ export default function VerifyEmailPage() {
       });
       setVerified(true);
       if (data.user.id === user?.id) retry();
-      if (window.BroadcastChannel) {
-        const channel = new BroadcastChannel('cf-email-verified');
-        channel.postMessage('verified');
-        channel.close();
-      }
+      notifyAccountChange();
     } catch (error) {
       if (error.status === 400 || error.status === 429) {
         setError(error.message);

@@ -27,6 +27,7 @@ export async function apiRequest(path, { body, ...options } = {}) {
     }
     const error = new Error(message);
     error.status = response.status;
+    if (typeof data?.error?.code === 'string') error.code = data.error.code;
     if (Number.isFinite(seconds) && seconds > 0) error.retryAfterSeconds = seconds;
     error.googleEnabled = data?.googleEnabled === true;
     throw error;

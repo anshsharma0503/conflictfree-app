@@ -50,6 +50,9 @@ export default function AuthPage({ isRegistering = false }) {
       <h1>{isRegistering ? 'Create your account' : 'Sign in to ConflictFree'}</h1>
       <p>{isRegistering ? 'Sign up to start planning meetings.' : 'Open your dashboard and account details.'}</p>
       {state?.notice && !error && !pendingAction && <div className="warning" role="alert">{state.notice}</div>}
+      {state?.passwordChanged && !error && !pendingAction && (
+        <p className="reset-success" role="status">Password changed. Sign in with your new password.</p>
+      )}
       {googleEnabled && (
         <div className="google-option">
           <a href={pendingAction ? undefined : '/api/auth/google?timezone=' + encodeURIComponent(timezone)}>
@@ -76,6 +79,7 @@ export default function AuthPage({ isRegistering = false }) {
             placeholder={isRegistering ? 'Create a password' : 'Your password'}
             aria-describedby={isRegistering ? 'password-hint' : undefined} />
         </label>
+        {!isRegistering && <Link className="forgot-password" to="/forgot-password">Forgot password?</Link>}
         {isRegistering && (
           <>
             <p id="password-hint">At least 8 characters and at most 72 UTF-8 bytes.</p>

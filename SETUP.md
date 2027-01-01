@@ -44,6 +44,12 @@ Use an address you control for a live delivery check.
 3. In `backend/.env`, set `CF_BREVO_API_KEY` privately and `CF_BREVO_SENDER_EMAIL` to the verified sender address. Restart `npm run dev` from the project root. Keep MongoDB running.
 4. Register with your own inbox or select **Resend email** on an unverified account. Check the inbox and spam folder, then verify the newest link on the computer running the app. Provider acceptance alone cannot confirm receipt.
 
+## Password recovery
+
+1. Use a test account with a password and an inbox you control. Keep its dashboard open. In a private window, open [Forgot password?](http://localhost:5173/forgot-password) and request a link. The same message appears for any valid email. Google-only accounts receive Google sign-in instructions.
+2. Open the newest reset email on this computer. Without Brevo, use the [local mailbox](#email-verification). The link uses the first `CF_WEB_ORIGINS` entry and `/reset-password`, normally `http://localhost:5173/reset-password`. Include the full fragment after `#`. Only the newest link works, once, within 30 minutes. Reset requests have their own limit of one per minute and five per rolling hour.
+3. Enter the new password twice. Check for a change notice, refocus the original dashboard and sign in again with the new password. If the reset response was interrupted, check whether the new password works before requesting another link.
+
 ## Optional overrides
 
 Add overrides to the corresponding `.env` file and restart the app after changes.

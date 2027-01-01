@@ -54,3 +54,12 @@
 }
 
 .current-email { overflow-wrap: anywhere; }
+.forgot-password {
+  display: block;
+  width: fit-content;
+  margin: 12px 0 0 auto;
+  font-size: 14px;
+  font-weight: 550;
+  text-underline-offset: 3px;
+}
+.intro .reset-success { color: var(--green); }

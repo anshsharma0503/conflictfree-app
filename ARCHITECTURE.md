@@ -24,3 +24,7 @@ The Google subject has a unique sparse index. A first link requires a verified l
 Verification requests update the same user’s last five request times and replace one token hash in a MongoDB transaction. A competing transaction retries against the updated cooldown. Mail runs after commit, so a failed send still counts toward the limit and the old link stays invalid. Signup keeps its session.
 
 The link carries the token in a URL fragment. The page posts it only after confirmation. The API checks expiry, marks the token used and verifies the matching user and email in one transaction. Other tabs recheck the session when notified or refocused.
+
+Password recovery responds before looking up the account. A Google-only address receives sign-in guidance. Password accounts use a separate 30-minute link. React checks its status with a request header, then posts the token and both password fields. An interrupted submission triggers a status check without resubmitting the password.
+
+One transaction consumes the reset link, changes the password hash, confirms the email, removes the old verification link and increments `sessionVersion`. Old cookies fail on their next protected request. The API clears the current cookie and requests a change notice after commit. Account mail runs in the API process and can be lost if it stops before handoff.
