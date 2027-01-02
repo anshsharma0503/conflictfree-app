@@ -53,6 +53,29 @@ test('registration and login restore a fresh profile and logout clears this brow
   assert.deepEqual(refreshed.body.user, { ...user, name: 'Kabir Sen', timezone: 'Europe/Paris' });
 });
 
+test('only the signed-in user can change their time zone and the change survives a new session', async t => {
+  const { agent, email, password, user } = await signup(t);
+  const path = '/api/auth/me';
+  const change = { timezone: 'America/New_York' };
+  await request(app).patch(path).send(change).expect(401);
+  await agent.patch(path).set('Origin', 'https://other.example').send(change).expect(403);
+
+  const updated = await agent.patch(path).set('Origin', origin)
+    .send({ timezone: ' America/New_York ' }).expect(200);
+  assert.deepEqual(updated.body.user, { ...user, ...change });
+  assert.ok(updated.body.verification.retryAfterSeconds > 0);
+
+  for (const timezone of ['', null, 5, '+05:30', 'Not/AZone', ['UTC']]) {
+    const response = await agent.patch(path).set('Origin', origin).send({ timezone }).expect(400);
+    assert.ok(response.body.error.message);
+  }
+  await agent.patch(path).set('Origin', origin).send({ timezone: 'UTC', emailVerified: true }).expect(400);
+  await agent.patch(path).set('Origin', origin).send({ timezone: 'a'.repeat(8192) }).expect(413);
+  assert.deepEqual((await agent.get(path).expect(200)).body.user, updated.body.user);
+  const login = await request(app).post('/api/auth/login').send({ email, password }).expect(200);
+  assert.deepEqual(login.body.user, updated.body.user);
+});
+
 test('failed login never issues a session or distinguishes missing and incorrect credentials', async (t) => {
   const { email, password } = await signup(t);
   const login = body => request(app).post('/api/auth/login').send(body);
@@ -84,6 +107,7 @@ test('revocation and user deletion each invalidate an otherwise valid session', 
   const { agent, email, password } = await signup(t);
   await User.updateOne({ email }, { $inc: { sessionVersion: 1 } });
   await agent.get('/api/auth/me').expect(401);
+  await agent.patch('/api/auth/me').set('Origin', origin).send({ timezone: 'UTC' }).expect(401);
   await agent.post('/api/auth/login').set('Origin', origin).send({ email, password }).expect(200);
   await agent.get('/api/auth/me').expect(200);
   await User.deleteOne({ email });

@@ -2,7 +2,7 @@ import { Router, json } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import {
   getCurrentUser, handleGoogleCallback, login, logout, register, resendVerificationEmail,
-  startGoogleSignIn, verifyEmail,
+  startGoogleSignIn, updateCurrentUser, verifyEmail,
 } from '../controllers/authController.js';
 import { changePassword, forgotPassword, getResetStatus } from '../controllers/passwordResetController.js';
 import { requireAuth, requireDatabase } from '../middleware/requireAuth.js';
@@ -29,6 +29,7 @@ const parseBody = json({ limit: '8kb' });
 router.post('/register', limitAttempts(20), parseBody, requireDatabase, register);
 router.post('/login', limitAttempts(10, true), parseBody, requireDatabase, login);
 router.get('/me', requireAuth, getCurrentUser);
+router.patch('/me', limitAttempts(60), parseBody, requireAuth, updateCurrentUser);
 router.post('/logout', logout);
 router.post('/verify-email', limitAttempts(30), parseBody, requireDatabase, verifyEmail);
 router.post('/verify-email/resend', limitAttempts(30), parseBody, requireAuth, resendVerificationEmail);

@@ -1,10 +1,12 @@
 import { googleEnabled } from '../config.js';
 import { isDatabaseUnavailable, isDuplicateKey } from '../databaseErrors.js';
+import { unauthorized } from '../middleware/requireAuth.js';
 import { retryAfterSeconds } from '../services/accountLinks.js';
 import { confirmEmail, requestSignupVerification, requestVerification } from '../services/emailVerification.js';
 import { consumeGoogleCallback, createGoogleSignInUrl, googleCallbackPage } from '../services/googleSignIn.js';
 import { authenticatePassword, createLocalUser, emailError, passwordError } from '../services/localAccount.js';
 import { clearSessionCookie, startSession } from '../services/session.js';
+import { parseTimezone, updateTimezone } from '../services/userProfile.js';
 
 function serializeUser({ id, name, email, timezone, emailVerified }) {
   return { id, name, email, timezone, emailVerified };
@@ -18,17 +20,6 @@ function sessionResponse(user, verification) {
   return result;
 }
 
-function registrationTimezone(value) {
-  // Intl also accepts numeric offsets. Registration needs a named zone.
-  if (typeof value !== 'string' || !/^[a-z]/i.test(value)) return 'UTC';
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: value });
-    return value;
-  } catch {
-    return 'UTC';
-  }
-}
-
 export async function register(req, res) {
   const { name, email, password, timezone } = req.body ?? {};
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
@@ -40,7 +31,7 @@ export async function register(req, res) {
   if (message) return res.status(400).json({ success: false, error: { message } });
 
   try {
-    const user = await createLocalUser({ name, email, password, timezone: registrationTimezone(timezone) });
+    const user = await createLocalUser({ name, email, password, timezone: parseTimezone(timezone) ?? 'UTC' });
     startSession(res, user);
     const verification = await requestSignupVerification(user.id);
     res.status(201).json(sessionResponse(user, verification));
@@ -70,6 +61,18 @@ export async function login(req, res) {
 
 export function getCurrentUser(req, res) {
   res.json(sessionResponse(req.user));
+}
+
+export async function updateCurrentUser(req, res) {
+  const timezone = parseTimezone(req.body?.timezone);
+  if (!timezone || Object.keys(req.body).length !== 1) {
+    return res.status(400).json({
+      success: false, error: { message: 'Send only a valid time zone such as Asia/Kolkata.' },
+    });
+  }
+  const user = await updateTimezone(req.user, timezone);
+  if (!user) return unauthorized(res);
+  res.json(sessionResponse(user));
 }
 
 export async function verifyEmail(req, res) {
@@ -109,7 +112,7 @@ export async function startGoogleSignIn(req, res) {
     }
     return res.status(503).json({ success: false, error: { message: 'Google sign-in is unavailable.' } });
   }
-  const timezone = registrationTimezone(req.query.timezone);
+  const timezone = parseTimezone(req.query.timezone) ?? 'UTC';
   const url = await createGoogleSignInUrl(req.cookies, res, timezone);
   res.redirect(url);
 }

@@ -23,7 +23,7 @@ async function loadUser(req, res, next) {
   next();
 }
 
-function unauthorized(res) {
+export function unauthorized(res) {
   res.status(401).json({
     success: false, googleEnabled: googleEnabled(), error: { message: 'Please sign in again.' },
   });
